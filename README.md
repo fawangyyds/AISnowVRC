@@ -9,7 +9,7 @@
 
 | 用途 | 使用的技术 |
 |---|---|
-| 游戏画面识别 | Ultralytics YOLO。默认使用针对 VRChat 角色训练的检测模型 `avatar.pt`，也支持 YOLO-World 开放词表模型 |
+| 游戏画面识别 | Ultralytics YOLO。默认使用为本项目训练的角色检测模型 `avatar.pt`（随仓库提供），也支持 YOLO-World 开放词表模型 |
 | 读头顶名字 | RapidOCR（本地 OCR） |
 | 听游戏声音 | Windows WASAPI 进程环回采集，只取 VRChat 这一个进程的声音 |
 | 语音识别 | Qwen3-ASR（在独立的 Python 环境里运行） |
@@ -59,13 +59,14 @@ VRChat 声音 ─采集→ capture ─切句→ vad ─识别→ asr_client ⇄ 
 | `config.example.yml` | 配置模板 | 是 |
 | `config.yml` | 实际配置，含 API key | 否 |
 | `data/` | 聊天记忆、表情清单缓存、调试图 | 否 |
-| `models/` | 检测模型权重 | 否 |
+| `models/` | 角色检测模型 `avatar.pt`，以及它的训练代码和训练记录 | 是 |
+| `models/` 其余内容 | 训练用的截图、预测结果图、其他模型的权重 | 否 |
 | `.venv/` | 主程序运行环境 | 否 |
 | `.venv-wlk/` | 语音识别运行环境 | 否 |
 | `.models/` | 语音识别和声纹模型 | 否 |
 | `.tmp/` | 运行时的临时文件 | 否 |
 
-所以 git 仓库里只有代码和配置模板，环境、模型、个人数据都留在本机。
+所以 git 仓库里有代码、配置模板和自训练的角色检测模型；环境、语音模型、个人数据留在本机。
 
 ### 三种模式
 
@@ -103,13 +104,14 @@ VRChat 声音 ─采集→ capture ─切句→ vad ─识别→ asr_client ⇄ 
    .venv-wlk\Scripts\pip install torch qwen-asr==0.0.6 transformers==4.57.6 "nemo-toolkit[asr]" whisperlivekit
    ```
 
-4. 放置模型文件：
+4. 放置语音模型。角色检测模型已随仓库提供，放在 `models/VRChat_角色检测/VRChat_角色检测/avatar.pt`，不用另外下载：
 
    | 模型 | 位置 |
    |---|---|
    | Qwen3-ASR | `.models/Qwen3-ASR-0.6B-wlk/` |
    | Sortformer 声纹模型 | `.models/sortformer/diar_streaming_sortformer_4spk-v2.nemo` |
-   | 角色检测模型 | `models/VRChat_角色检测/VRChat_角色检测/avatar.pt` |
+
+   如果想改用 YOLO-World 通用模型，需要自行下载 `yolov8m-worldv2.pt` 到 `models/`、CLIP 的 `ViT-B-32.pt` 到 `models/clip/`，并把 `vision.classes` 填上要识别的类名。
 
 5. 启动 GPT-SoVITS。
 

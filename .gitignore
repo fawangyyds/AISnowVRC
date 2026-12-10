@@ -11,8 +11,15 @@ __pycache__/
 # Editor settings.
 .vscode/
 
-# Detector weights (large binaries; kept on this machine).
-models/
+# Detector weights. The self-trained avatar model ships with the repository together with its
+# training code and records; the rest is too large for GitHub or is a public download.
+models/clip/
+models/*.pt
+models/*.zip
+models/VRChat_角色检测/VRChat_角色检测/images/
+models/VRChat_角色检测/VRChat_角色检测/predictions/
+models/VRChat_角色检测/VRChat_角色检测/*.pt
+!models/VRChat_角色检测/VRChat_角色检测/avatar.pt
 
 # Personal data: chat memory, debug pictures, and the config that holds the API key.
 data/

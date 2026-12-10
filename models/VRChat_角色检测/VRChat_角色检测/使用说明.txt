@@ -1,0 +1,16 @@
+请先完整解压，再打开 report.html 查看逐图对照，或打开 comparison.jpg 查看示例。
+images 和 labels 是 YOLO 数据集，data.yaml 使用第一折划分。counts.csv 记录原始文件名和检测统计。predictions 保存全部带框图片及坐标。
+如需重新训练，在解压目录运行 python train.py final，结果在 runs 下。
+
+VRChat 角色检测器
+
+把截图文件夹或一张图片拖到 detect.bat 上，即可生成带框图片和同名 JSON。结果保存在脚本旁边的 predictions 文件夹，再次运行会覆盖同名结果。当前工作目录中双击 detect.bat 可处理 images 里的 55 张图。单独解压检测器时请拖入自己的截图目录。
+也可以在脚本所在目录执行
+python predict.py "D:\截图" --output "D:\检测结果"
+
+类别 0 为 avatar，覆盖人形、动物和其他玩家化身。每张图独立检测，不区分身份，不做跨图去重。JSON 每行记录一个框，字段依次是左、上、右、下的原图像素坐标，置信度和类别编号。终端显示预测框数量，其中可能包含误检。
+本机已测试 Python 3.8、PyTorch 2.4.1+cu121、torchvision 0.19.1、ultralytics 8.4.27、OpenCV 4.13 和 NumPy 1.24.4。迁移到其他电脑需先安装兼容的 Python、PyTorch、ultralytics、OpenCV 和 NumPy。可用 CUDA 时自动使用 GPU，否则使用 CPU。
+模型基于 yolov8m-worldv2.pt，内置单类别特征。使用 ultralytics.YOLO 加载 avatar.pt 后可直接 predict，无需调用 set_classes。
+默认推理尺寸 1280，置信度 0.35，NMS IoU 0.52。命令行可通过 --size 和 --conf 调整。
+统计基于 55 张截图中的 139 个可见角色。按文件名排序后按编号除以 3 的余数分组。每折从原始权重开始，训练 30 轮，按 0.5 IoU 一对一匹配，在三折验证结果上选择尺寸和阈值。共正确检出 130 个，误检 4 个，漏检 9 个。截图之间可能有相同玩家和场景，未使用额外独立测试集。极小角色、遮挡和昵称牌头像容易出错。
+交付的 avatar.pt 使用所有截图重新训练 30 轮。三折验证评估训练方案，不能直接作为该权重对全新截图的保证。

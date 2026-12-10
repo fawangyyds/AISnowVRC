@@ -1,0 +1,3 @@
+train: train.txt
+val: val.txt
+names: [avatar]
