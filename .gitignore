@@ -1,0 +1,19 @@
+# Python environments and ASR model files: kept on this machine, never committed.
+.venv/
+.venv-wlk/
+.models/
+
+# Scratch space (run.bat points TMP here).
+.tmp/
+__pycache__/
+*.pyc
+
+# Editor settings.
+.vscode/
+
+# Detector weights (large binaries; kept on this machine).
+models/
+
+# Personal data: chat memory, debug pictures, and the config that holds the API key.
+data/
+config.yml

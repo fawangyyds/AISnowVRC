@@ -1,0 +1,100 @@
+# AISnowVRC 配置。复制为 config.yml 后修改；面板里改的设置也会写回 config.yml。
+# 列出的都是默认值，删掉某一项就会用回默认值。
+
+llm:
+  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"   # OpenAI 兼容地址，到 /v1 为止
+  model: "qwen3.8-flash"
+  api_key: ""                     # 只在面板里填，或写在这里；不会发给模型
+  extra_body: {enable_thinking: false}   # 关闭思考模式，降低延迟
+
+persona:
+  name: "雪儿"
+  owner: "°ʚ法王ɞ°"               # 跟随模式要找的人（按头顶名字匹配，装饰符号可以不一样）
+  intro: "大家好，我是雪儿，是法王的AI女友，你们也可以喊我雪儿跟我聊天。"
+  max_reply_chars: 120
+
+wake:
+  # 任何人的话里出现这些词才会回复；后面几个是同音字，防口音和识别错误
+  words: ["雪", "薛", "雪儿", "薛儿", "学儿", "血儿", "靴儿", "雪而", "学而"]
+
+memory:
+  dir: "data"
+  auto_summarize_chars: 3000      # 对话记录超过多少字自动总结一次；0 = 关闭
+  history_messages: 16            # 每次带给模型的最近对话条数
+
+asr:
+  # 运行语音识别的解释器。留空 = 和 snow.py 相同；必须装有 torch + qwen_asr
+  # （+ nemo 用于区分说话人）。现在可以直接用旧项目的：
+  python: ".venv-wlk/Scripts/python.exe"
+  model_path: ".models/Qwen3-ASR-0.6B-wlk"
+  sortformer_path: ".models/sortformer/diar_streaming_sortformer_4spk-v2.nemo"
+  diarization: true
+  speaker_match: 0.91                 # 相似度高于此值算同一个人；同一个人被拆成两个编号时调低（如 0.85）
+  max_speakers: 6                     # 最多保留几个说话人编号；满了以后，认不出的声音归到最接近的说话人
+  device: "cuda:0"
+
+tts:
+  base_url: "http://127.0.0.1:9881"   # 本地 GPT-SoVITS
+  api: "stream"                       # stream = 边合成边播放（最快）；v3 = 按 voice_id；v2 = 按参考音频
+  voice_id: "9"
+  output_device: ""                   # 播放设备名（包含即可）；要让游戏里的人听到就填虚拟声卡
+
+modes:
+  default: "follow"                   # 启动后的模式：follow / socialize / idle
+  follow:
+    stop_height: 0.4                  # 目标在画面里的高度占到 40% 就算走到了（越大靠得越近）
+    align_degrees: 15                 # 偏离中心超过 15 度就先原地转向
+    turn_speed: 0.5                   # 原地转向的速度（1 = 全速）；太快会跟丢目标
+    max_turn_seconds: 0.12            # 每次最多转多久，之后用新画面重新判断
+    step_seconds: 0.12                # 每次走多久；之后用新画面重新判断
+    scan_degrees: 30                  # 找人时每次转多少度
+    scan_pause_seconds: 0.5           # 转完后停多久，让检测有时间看清画面
+  socialize:
+    busy_utterances: 3                # 12 秒内听到 3 句以上且不止一个人在说 = 聊得火热，不插话
+    busy_window_seconds: 12
+
+vision:
+  # 本地识别：找人和生物、读头顶名字都不经过大模型，不花 token。
+  model: "VRChat_角色检测/VRChat_角色检测/avatar.pt"   # 项目 models/ 里的文件；专用角色检测模型（代训）
+  classes: []                         # 留空 = 用专用角色检测模型，认出的框都算玩家；用 YOLO-World 通用
+                                      # 模型（yolov8m-worldv2.pt）时填 ["person", "animal", "monster", ...]
+  device: ""                          # 留空自动选显卡；没有显卡填 "cpu"
+  conf: 0.25                          # 置信度门槛；漏检多就调低，误检多就调高
+  imgsz: 640                          # 检测分辨率，越高越慢（640 / 960）
+  fps: 10                             # 每秒检测几次
+  horizontal_fov: 108                 # 游戏画面的水平视场角（度）
+  ocr: true                           # 读取头顶名字
+  picture_width: 1920                 # 网页面板上“雪儿看到的”图片最大宽度；默认游戏原始分辨率，调小更省流量但会糊
+  picture_quality: 90                 # 该图片的 JPEG 质量（1-100）
+
+# 可供大模型调用的网络资源（时间、天气等）。大模型自己不能联网：它提出要查某个资源，
+# 由本地发请求，再把结果交给它组织成回答。照下面的格式可以继续添加。
+#   method: get（参数拼在网址里）或 post（参数以 JSON 发送）；enabled: false 可暂时关闭某个资源
+#   keywords: 玩家的话里出现这些词、而大模型却没有调用工具时，会再催它一次
+rss:
+  time:
+    url: "https://api.zxki.cn/api/time"
+    method: get
+    description: "查询当前的日期和时间（年、月、日、时、分、星期）"
+    params: []
+    keywords: ["几点", "时间", "日期", "星期", "几号", "今天"]
+  weather:
+    url: "https://uapis.cn/api/v1/misc/weather"
+    method: get
+    description: "查询某个地区今天的天气、气温、风向和湿度"
+    params:
+      - name: city                                   # 参数名
+        description: "地区名，例如 武汉、湖北省、上海"   # 告诉大模型该填什么
+        required: true
+    keywords: ["天气", "气温", "多少度", "冷不冷", "热不热", "下雨", "下雪"]
+
+osc:
+  # VRChat 自带表情菜单的值；模型改了表情菜单的话在这里调整
+  stock_emotes: {wave: 1, clap: 2, point: 3, cheer: 4, dance: 5, backflip: 6}
+  turn_sign: 1
+  # 转身 90 度需要按住转向键多少秒。转身过头就调大，转不到位就调小。
+  turn_seconds_per_90: 0.25
+
+panel:
+  host: "127.0.0.1"
+  port: 8790
