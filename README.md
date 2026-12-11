@@ -1,7 +1,7 @@
 # AISnowVRC
 
 雪儿的 VRChat AI 陪伴项目：一个能听、能看、会走动、会说话的 AI 玩家。它截取 VRChat 的游戏画面找人和读名字，
-监听游戏里其他玩家的语音，交给大模型组织回答，再用合成语音在游戏里说出来，并通过 OSC 控制角色的移动和表情。
+监听游戏里其他玩家的语音，交给大模型组织回答，再用合成语音在游戏里说出来，并通过 OSC 控制角色的移动。
 
 项目用 Python 从零编写，没有复用其他项目的代码。
 
@@ -16,7 +16,7 @@
 | 区分说话人 | NeMo Sortformer 声纹分离 |
 | 语音合成 | GPT-SoVITS 接口（默认 `http://127.0.0.1:9881`） |
 | 大模型 | 任何 OpenAI 兼容接口，默认阿里云百炼的 Qwen |
-| 控制角色 | VRChat OSC（移动、转身、自带表情） |
+| 控制角色 | VRChat OSC（移动、转身） |
 | 配置与界面 | YAML 配置文件，加一个本地网页管理面板 |
 
 游戏画面只在本地识别，不会发给大模型，也不消耗模型的 token。
@@ -142,8 +142,14 @@ VRChat 声音 ─采集→ capture ─切句→ vad ─识别→ asr_client ⇄ 
 | `.venv\Scripts\python.exe snow.py --test-tts 你好` | 测试语音合成 |
 | `.venv\Scripts\python.exe snow.py --test-asr 文件.wav` | 测试语音识别 |
 | `.venv\Scripts\python.exe snow.py --test-move` | 测试游戏里的移动 |
-| `.venv\Scripts\python.exe snow.py --catalog` | 重新生成当前角色自带的表情清单 |
+| `.venv\Scripts\python.exe snow.py --catalog` | 已停用，见“表情和动作”一节 |
 | `.venv\Scripts\python.exe -m pytest tests -q` | 运行单元测试 |
+
+## 表情和动作（暂不可用）
+
+让雪儿做角色自带的表情和舞蹈，相关实现代码已经有了，但目前停用。原因是 VRChat 的 OSC 只向外部程序开放参数名（例如 `Facial Ex`、`VRCEmote`），不提供游戏里按 R 键看到的表情、舞蹈菜单和这些参数数值的对应关系。雪儿因此无法知道某个数值对应哪个表情或哪支舞蹈，也就无法让角色做出指定的表情和舞蹈。
+
+相关代码保留在 `aisnow/app.py`、`aisnow/avatar.py` 和 `aisnow/llm.py` 中，调用处已注释并写明原因。通用动作（招手、鼓掌、指、欢呼、跳舞、后空翻）不依赖角色菜单，仍然可用。
 
 ## 配置
 

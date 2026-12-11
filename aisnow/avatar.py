@@ -28,6 +28,42 @@ def osc_root() -> Path:
     return Path.home() / "AppData" / "LocalLow" / "VRChat" / "VRChat" / "OSC"
 
 
+#: The game writes "Saving Avatar Data" only for its local player's avatar; other players' avatars
+#: are only loaded.
+_WORN_AVATAR = re.compile(r"Saving Avatar Data:(" + _AVTR_RE.pattern + r")", re.I)
+
+
+def log_root() -> Path:
+    """The game's log folder inside the Windows account that runs this program (as ``osc_root``)."""
+    return Path.home() / "AppData" / "LocalLow" / "VRChat" / "VRChat"
+
+
+def worn_avatar_id(log_dir: str = "") -> Optional[str]:
+    """The avatar the game put on its local player last, read from the newest game log.
+
+    VRChat announces an avatar change on OSC only at the moment of the switch, and it does not
+    rewrite the parameter dump of an avatar that was worn before, so a program started
+    afterwards finds the current avatar only here.
+    """
+    root = Path(log_dir).expanduser() if log_dir else log_root()
+    try:
+        logs = sorted(root.glob("output_log_*.txt"), key=lambda p: p.stat().st_mtime, reverse=True)
+    except OSError:
+        return None
+    if not logs:
+        return None
+    found = None
+    try:
+        with open(logs[0], "r", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                match = _WORN_AVATAR.search(line)
+                if match:
+                    found = match.group(1)
+    except OSError:
+        return None
+    return found
+
+
 def find_dump(avatar_id: str) -> Optional[Path]:
     matches = sorted(osc_root().glob(f"usr_*/Avatars/{avatar_id}.json"))
     return matches[0] if matches else None

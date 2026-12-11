@@ -45,17 +45,21 @@ CATALOG_SYSTEM = (
 def build_system_prompt(config: Config, actions: Actions) -> str:
     """System prompt = persona + the emote/action list of the current avatar + rules."""
     persona = config.data.get("persona", {})
-    emotes = actions.emote_names() or ["（这个模型暂时没有可用表情）"]
-    acts = [n for n in actions.action_names() if n not in actions.stock_emotes] + ["none"]
+    # Avatar expressions are switched off (the reason is in app._load_catalog), so the model is
+    # not offered any; these lines are kept for when they work again.
+    # emotes = actions.emote_names() or ["（这个模型暂时没有可用表情）"]
+    # The stock gestures (wave, dance, ...) used to be listed as expressions; they are offered as
+    # actions now.
+    acts = actions.action_names() + ["none"]
     max_chars = int(persona.get("max_reply_chars") or 120)
     return (
         f"{persona.get('text', '').strip()}\n\n"
         f"【你的名字】{persona.get('name', '雪儿')}。你的男朋友是 {persona.get('owner', '')}。\n\n"
         "【你的模型可用的表情/动作】\n"
-        f"表情（emote_name 只能填这里面的名字）：{'、'.join(emotes)}\n"
+        # f"表情（emote_name 只能填这里面的名字）：{'、'.join(emotes)}\n"
         f"动作（action 只能填这里面的名字，不想做就填 none）：{'、'.join(acts)}\n"
-        "规则：每次回复都要带 emote 字段，0 表示不做表情，1 表示做表情并且在 emote_name 里写具体表情。"
-        "表情可以按情境自己决定；只有当有人要求你跳舞时才跳舞，没人要求时不要选带“舞”的表情。\n\n"
+        # "规则：每次回复都要带 emote 字段，0 表示不做表情，1 表示做表情并且在 emote_name 里写具体表情。"
+        # "表情可以按情境自己决定；只有当有人要求你跳舞时才跳舞，没人要求时不要选带“舞”的表情。\n\n"
         "【回复格式】只输出下面这样的一个JSON对象，不要输出任何其它文字，text 里就是你脱口而出的话：\n"
         f"{REPLY_FORMAT}\n\n"
         f"{SAFETY_RULES.format(max_chars=max_chars)}\n\n"

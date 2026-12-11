@@ -13,11 +13,11 @@ import time
 from typing import Any, Dict, Optional
 
 from .asr_client import AsrClient, Transcript
-from .avatar import Catalog, newest_avatar_id
+from .avatar import Catalog, newest_avatar_id, worn_avatar_id
 from .brain import MODES, Brain
 from .capture import GameCapture
 from .config import Config
-from .llm import CATALOG_SYSTEM, LLM
+from .llm import LLM
 from .memory import Memory
 from .osc import OSC, Actions, register_default_actions
 from .panel import Panel
@@ -70,16 +70,24 @@ class App:
         asyncio.run_coroutine_threadsafe(self._load_catalog(avatar_id), self.loop)
 
     async def _load_catalog(self, avatar_id: str) -> None:
-        async def classify(names: str) -> str:
-            return await self.llm.converse(CATALOG_SYSTEM, [{"role": "user", "content": names}])
-
-        emotes = await self.catalog.resolve(avatar_id, classify)
-        self.actions.set_catalog(emotes)
-        logger.info("catalog: %d avatar emote(s) for %s (%s)", len(emotes), self.catalog.avatar_name or avatar_id,
-                    ", ".join(e["name"] for e in emotes) or "stock gestures only")
+        # Avatar-specific expressions are switched off. VRChat only exposes parameter names
+        # (Facial Ex, VRCEmote, ...), never which value of a parameter is which entry of the
+        # avatar's menu (R key), so no single expression can be named or chosen. The
+        # classification is kept here for when the game offers that mapping.
+        #
+        # async def classify(names: str) -> str:
+        #     return await self.llm.converse(CATALOG_SYSTEM, [{"role": "user", "content": names}])
+        #
+        # emotes = await self.catalog.resolve(avatar_id, classify)
+        # self.actions.set_catalog(emotes)
+        # logger.info("catalog: %d avatar emote(s) for %s (%s)", len(emotes), self.catalog.avatar_name or avatar_id,
+        #             ", ".join(e["name"] for e in emotes) or "stock gestures only")
+        logger.info("catalog: avatar expressions are switched off (avatar %s), see README", avatar_id)
 
     async def load_avatar(self) -> None:
-        avatar_id = str(self.config.get("osc.avatar_id") or "").strip() or newest_avatar_id() or ""
+        avatar_id = (str(self.config.get("osc.avatar_id") or "").strip()
+                     or worn_avatar_id(str(self.config.get("osc.log_dir") or ""))
+                     or newest_avatar_id() or "")
         if not avatar_id:
             logger.warning("catalog: no avatar parameter dump found; only stock gestures are available")
             return

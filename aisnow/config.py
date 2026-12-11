@@ -106,6 +106,9 @@ DEFAULTS: Dict[str, Any] = {
         "dance_require_request": True,
         # Leave empty to take the avatar from VRChat's /avatar/change message.
         "avatar_id": "",
+        # Folder holding the game's logs (output_log_*.txt), read at startup for the avatar being worn.
+        # "" = the usual place inside the Windows account running this program.
+        "log_dir": "",
         # Cache of the current avatar's emote list (classified once per avatar).
         "avatar_catalog": "data/avatar_catalog.json",
         # Positive LookHorizontal turns the avatar to the right on default settings.
