@@ -37,7 +37,9 @@ class App:
         self.osc = OSC(str(config.get("osc.host") or "127.0.0.1"), int(config.get("osc.port") or 9000),
                        int(config.get("osc.recv_port") or 0), self._on_avatar_change)
         self.actions = Actions(self.osc, int(config.get("osc.turn_sign") or 1),
-                               float(config.get("osc.turn_seconds_per_90") or 0.25))
+                               float(config.get("osc.turn_seconds_per_90") or 0.25),
+                               int(config.get("osc.pitch_sign") or 1),
+                               float(config.get("osc.pitch_seconds") or 0.4))
         self.actions.configure_stock(config.get("osc.stock_emotes") or {},
                                      float(config.get("osc.stock_emote_seconds") or 4.0),
                                      float(config.get("osc.dance_seconds") or 10.0))

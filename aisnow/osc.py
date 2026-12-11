@@ -180,10 +180,13 @@ class Actions:
     Movement is exclusive: a new move cancels the previous one and resets the axes.
     """
 
-    def __init__(self, osc: OSC, turn_sign: int = 1, turn_seconds_per_90: float = 0.25):
+    def __init__(self, osc: OSC, turn_sign: int = 1, turn_seconds_per_90: float = 0.25,
+                 pitch_sign: int = 1, pitch_seconds: float = 0.4):
         self.osc = osc
         self.turn_sign = turn_sign
         self.turn_seconds_per_90 = turn_seconds_per_90
+        self.pitch_sign = pitch_sign
+        self.pitch_seconds = pitch_seconds
         self._handlers: Dict[str, Handler] = {}
         self._tasks: set = set()
         # Bumped by every cancel; a move holds the axes only while its token is current.
@@ -303,7 +306,7 @@ class Actions:
             self.osc.axis(axis, 0)
 
     async def move(self, look: float = 0.0, forward: float = 0.0, seconds: float = 0.0,
-                   run: bool = False) -> None:
+                   run: bool = False, pitch: float = 0.0) -> None:
         """Hold the given axes for ``seconds`` (exclusive; cancels an older move).
 
         The axis values are re-sent every 0.1 s for the whole duration, the same
@@ -312,6 +315,7 @@ class Actions:
         self.cancel_motion()
         token = self._motion_token
         values = (("LookHorizontal", self.turn_sign * max(-1.0, min(1.0, float(look)))),
+                  ("LookVertical", self.pitch_sign * max(-1.0, min(1.0, float(pitch)))),
                   ("Vertical", max(-1.0, min(1.0, float(forward)))),
                   ("Run", 1 if run else 0))
         deadline = time.monotonic() + max(0.0, float(seconds))
@@ -334,6 +338,10 @@ class Actions:
 
     async def walk(self, seconds: float, run: bool = False) -> None:
         await self.move(forward=1.0, seconds=seconds, run=run)
+
+    async def pitch(self, seconds: float) -> None:
+        """Tilt the view: positive seconds look down, negative look up."""
+        await self.move(pitch=1.0 if seconds >= 0 else -1.0, seconds=abs(seconds))
 
     async def stop(self) -> None:
         self.cancel_motion()
@@ -358,4 +366,8 @@ def register_default_actions(actions: Actions) -> None:
     actions.register("stop", actions.stop)
     actions.register("turn_left", lambda: actions.turn(-0.12))
     actions.register("turn_right", lambda: actions.turn(0.12))
+    # A full circle clockwise, and a tilt of the view.
+    actions.register("turn_circle", lambda: actions.turn(2.0))
+    actions.register("look_up", lambda: actions.pitch(-actions.pitch_seconds))
+    actions.register("look_down", lambda: actions.pitch(actions.pitch_seconds))
     actions.register("step_forward", lambda: actions.walk(0.6))

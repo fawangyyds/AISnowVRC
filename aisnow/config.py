@@ -115,6 +115,10 @@ DEFAULTS: Dict[str, Any] = {
         "turn_sign": 1,
         # Seconds of full-speed LookLeft/LookRight for a 90 degree turn (measured in game: about 0.25).
         "turn_seconds_per_90": 0.25,
+        # Look up / down: full deflection held this long (the view stays where it stops), and
+        # the sign that looks down (1 on default settings; -1 when the avatar has it reversed).
+        "pitch_seconds": 0.4,
+        "pitch_sign": 1,
     },
     "modes": {
         # follow | socialize | idle

@@ -85,8 +85,35 @@ def test_capture_completion_callback_accepts_the_operation_argument():
 
 def test_action_table_is_preregistered():
     actions = _actions()
-    assert {"wave", "dance", "stop", "turn_left", "step_forward"} <= set(actions.action_names())
+    assert {"wave", "dance", "stop", "turn_left", "step_forward", "turn_circle", "look_up",
+            "look_down"} <= set(actions.action_names())
     assert "dance" in actions.emote_names()
+
+
+def test_look_actions_and_a_full_turn_use_the_right_axes():
+    sent = []
+
+    class FakeOSC(OSC):
+        def send(self, address, *args):
+            sent.append((address, args))
+
+    actions = Actions(FakeOSC("127.0.0.1", 9000, 0), pitch_sign=-1, pitch_seconds=0.1)
+    register_default_actions(actions)
+
+    look = []
+
+    async def scenario():
+        await actions._handlers["look_up"]()
+        look.extend(sent)
+        sent.clear()
+        await actions._handlers["turn_circle"]()
+
+    asyncio.run(scenario())
+    # Looking up is the negative direction; pitch_sign -1 flips it.
+    assert ("/input/LookVertical", (1.0,)) in look
+    turns = [args for address, args in sent if address == "/input/LookHorizontal" and args == (1.0,)]
+    # The circle lasts two seconds and the axes are re-sent every 0.1 s.
+    assert len(turns) >= 15
 
 
 def test_reply_dance_without_request_is_dropped():
